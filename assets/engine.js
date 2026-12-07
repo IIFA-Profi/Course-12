@@ -261,7 +261,7 @@ const rs=$('[data-reset]');rs&&rs.addEventListener('click',()=>{if(confirm('Rese
 /* ---------- consistent colour emoji (Twemoji SVG, falls back to the native glyph) ---------- */
 const EMO=/(?:\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*)*)|[#*0-9]\uFE0F?\u20E3/gu;
 const TW='https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/svg/';
-function twFile(s){let cps=[...s].map(c=>c.codePointAt(0));cps=s.includes('\u200D')?cps.filter((c,n)=>!(c===0xFE0F&&cps[n-1]>=0x1F900)):cps.filter(c=>c!==0xFE0F);return cps.map(c=>c.toString(16)).join('-')}
+function twFile(s){let cps=[...s].map(c=>c.codePointAt(0));cps=s.includes('\u200D')?cps.filter((c,n)=>!(c===0xFE0F&&cps[n-1]>=0x1F000)):cps.filter(c=>c!==0xFE0F);return cps.map(c=>c.toString(16)).join('-')}
 function emojify(root){
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;if(!p||p.closest('script,style,textarea,pre,code,canvas,svg,.emoji-skip,button.copy'))return NodeFilter.FILTER_REJECT;EMO.lastIndex=0;return EMO.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
   const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
