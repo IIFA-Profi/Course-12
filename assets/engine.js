@@ -10,7 +10,7 @@ const root=document.documentElement;
 const savedTheme=store.get('theme',null);if(savedTheme)root.dataset.theme=savedTheme;
 const tbtn=$('#theme');
 const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
-const syncT=()=>{if(tbtn)tbtn.textContent=isDark()?'☀️':'🌙'};syncT();
+const syncT=()=>{if(tbtn)tbtn.textContent=isDark()?'☀\uFE0F':'🌙'};syncT();
 tbtn&&tbtn.addEventListener('click',()=>{root.dataset.theme=isDark()?'light':'dark';store.set('theme',root.dataset.theme);syncT();dispatchEvent(new Event('themechange'))});
 /* ---------- split titles ---------- */
 $$('.sp').forEach(h=>{let k=0;const walk=(n,ai)=>{[...n.childNodes].forEach(c=>{if(c.nodeType===3){const f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(t=>{if(!t)return;if(/^\s+$/.test(t)){f.append(' ');return}const w=document.createElement('span');w.className='w'+(ai?' ai':'');w.style.setProperty('--k',k);w.style.setProperty('--i',k);k++;w.textContent=t;f.append(w)});c.replaceWith(f)}else if(c.nodeType===1){walk(c,ai||c.tagName==='EM')}})};walk(h,false);$$('em',h).forEach(e=>e.replaceWith(...e.childNodes))});
@@ -40,7 +40,7 @@ function renderXP(bump){if(xpEl){xpEl.textContent='⭐ '+S.xp+' XP';if(bump){xpE
 renderXP();
 let toastT;const toastEl=document.createElement('div');toastEl.className='toast';document.body.append(toastEl);
 function toast(h){toastEl.innerHTML=h;toastEl.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('show'),2600)}
-function award(id,pts,max,title){const prev=S.games[id]||{pts:0};S.games[id]={pts:Math.max(prev.pts,pts),max,title};const gain=Math.max(0,pts-prev.pts);S.xp+=gain;store.set('state',S);renderXP(gain>0);if(gain>0)toast('<b>+'+gain+' XP</b> · '+esc(title));return gain}
+function award(id,pts,max,title){const prev=S.games[id]||{pts:0};S.games[id]={pts:Math.max(prev.pts,pts),max,title};const gain=Math.max(0,pts-prev.pts);S.xp+=gain;store.set('state',S);renderXP(gain>0);renderScore();if(gain>0)toast('<b>+'+gain+' XP</b> · '+esc(title));return gain}
 const sections=$$('.hero,.divider,.slide,.bye');
 sections.forEach((s,i)=>{s._i=i});
 function seen(s){const k=s.dataset.n||s.className;if(S.seen[k])return;S.seen[k]=1;S.xp+=1;store.set('state',S);renderXP(false)}
@@ -66,8 +66,8 @@ const railA=rail?$$('a',rail):[];
 const divs=$$('.divider:not(.bye)');
 divs.forEach((d,k)=>{const next=divs[k+1]||byeEl;const mine=sections.filter(s=>s.classList.contains('slide')&&s._i>d._i&&(!next||s._i<next._i));
   const ns=mine.map(s=>+s.dataset.n),kk=$('.kicker',d);
-  if(kk&&ns.length)kk.textContent='Chapter '+String(k+1).padStart(2,'0')+' · slides '+String(ns[0]).padStart(2,'0')+(ns.length>1?'–'+String(ns[ns.length-1]).padStart(2,'0'):'');
-  const toc=$('.toc',d);if(toc)toc.innerHTML=mine.map(s=>'<a href="#'+s.id+'"><b>'+String(s.dataset.n).padStart(2,'0')+'</b>'+esc(($('.sh h2',s)||{textContent:''}).textContent.trim().slice(0,46))+'</a>').join('')});
+  if(kk&&!ns.length)kk.textContent='Chapter '+String(k+1).padStart(2,'0');if(kk&&ns.length)kk.textContent='Chapter '+String(k+1).padStart(2,'0')+' · slides '+String(ns[0]).padStart(2,'0')+(ns.length>1?'–'+String(ns[ns.length-1]).padStart(2,'0'):'');
+  const toc=$('.toc',d);if(toc)toc.innerHTML=mine.map(s=>'<a href="#'+s.id+'"><b>'+String(s.dataset.n).padStart(2,'0')+'</b>'+esc((t=>t.length>46?t.slice(0,45).trim()+'…':t)(($('.sh h2',s)||{textContent:''}).textContent.trim()))+'</a>').join('')});
 function onScroll(){
   const h=root,p=scrollY/Math.max(1,h.scrollHeight-innerHeight);prog&&prog.style.setProperty('--prog',Math.min(1,p));
   let cur=0;sections.forEach((s,i)=>{if(s.getBoundingClientRect().top<innerHeight*.5)cur=i});
@@ -165,7 +165,7 @@ D.nxm=el=>{
     else{ctx.strokeStyle='rgba(18,161,80,.75)';ctx.lineWidth=2.5;for(let i=0;i<n;i++){ctx.beginPath();ctx.moveTo(xs[0],yy(i,n));ctx.lineTo(hx,H/2);ctx.stroke()}for(let j=0;j<m;j++){ctx.beginPath();ctx.moveTo(hx,H/2);ctx.lineTo(xs[1],yy(j,m));ctx.stroke()}
       ctx.fillStyle='#0C4E8F';ctx.beginPath();ctx.roundRect(hx-58,H/2-26,116,52,16);ctx.fill();ctx.fillStyle='#fff';ctx.font='700 18px Sora,sans-serif';ctx.textAlign='center';ctx.fillText('MCP',hx,H/2+6)}
     ctx.textAlign='center';for(let i=0;i<n;i++){ctx.fillStyle='#1D8CD0';ctx.beginPath();ctx.arc(xs[0],yy(i,n),15,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='14px sans-serif';ctx.fillText('🤖',xs[0],yy(i,n)+5)}
-    for(let j=0;j<m;j++){ctx.fillStyle='#F7B500';ctx.beginPath();ctx.arc(xs[1],yy(j,m),15,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='14px sans-serif';ctx.fillText('🗄️',xs[1],yy(j,m)+5)}
+    for(let j=0;j<m;j++){ctx.fillStyle='#F7B500';ctx.beginPath();ctx.arc(xs[1],yy(j,m),15,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='14px sans-serif';ctx.fillText('🗄\uFE0F',xs[1],yy(j,m)+5)}
     ctx.fillStyle=css('--muted');ctx.font='600 13px DM Sans,sans-serif';ctx.fillText('AGENTS',xs[0],22);ctx.fillText('DATA SOURCES',xs[1],22)}
   rn.oninput=rm.oninput=()=>{draw();if(!el._a&&mode===1&&+rn.value*+rm.value>=30){el._a=1;award('nxm-play',5,5,'Spotted the N×M explosion')}};
   el.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{mode=+b.dataset.m;el.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));draw()});draw();addEventListener('themechange',draw);
@@ -211,7 +211,7 @@ function finish(el,c,pts,max,msg){const g=el.querySelector('.gbody');award(c.id,
   g.innerHTML='<div class="done"><div class="big">'+pts+' / '+max+' XP</div><p>'+msg+'</p><button class="btn sun" data-again>↻ Play again</button></div>';g.querySelector('[data-again]').onclick=()=>D[el.dataset.game](el,true)}
 D.quiz=(el)=>{const c=JSON.parse(el.dataset.cfg);c.kind='Quiz';const per=c.pts||5,max=per*c.qs.length;let i=0,pts=0;
   el.classList.add('game');el.innerHTML=head(el,c,'<span class="sc">0 XP</span>')+'<div class="gbody"></div>';const g=el.querySelector('.gbody'),sc=el.querySelector('.sc');
-  function show(){const q=c.qs[i];g.innerHTML='<div class="prog"><i style="width:'+(i/c.qs.length*100)+'%"></i></div><div class="q">'+(i+1)+'/'+c.qs.length+' · '+q.q+'</div><div class="opts">'+q.o.map((o,k)=>'<button class="opt" data-k="'+k+'">'+o+'</button>').join('')+'</div><div class="why" hidden></div>';
+  function show(){const q0=c.qs[i];const ord=shuffle(q0.o.map((_,k)=>k));const q={...q0,o:ord.map(k=>q0.o[k]),a:ord.indexOf(q0.a)};g.innerHTML='<div class="prog"><i style="width:'+(i/c.qs.length*100)+'%"></i></div><div class="q">'+(i+1)+'/'+c.qs.length+' · '+q.q+'</div><div class="opts">'+q.o.map((o,k)=>'<button class="opt" data-k="'+k+'">'+o+'</button>').join('')+'</div><div class="why" hidden></div>';
     g.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;g.querySelectorAll('.opt').forEach(x=>x.disabled=true);g.querySelectorAll('.opt')[q.a].classList.add('ok');if(k===q.a)pts+=per;else b.classList.add('no');sc.textContent=pts+' XP';
       const w=g.querySelector('.why');w.hidden=false;w.innerHTML=(k===q.a?'<b>Correct!</b> ':'<b>Not quite.</b> ')+(q.why||'')+'<div class="ctl"><button class="btn sun" data-nx>'+(i+1<c.qs.length?'Next →':'Finish')+'</button></div>';
       w.querySelector('[data-nx]').onclick=()=>{i++;if(i<c.qs.length)show();else finish(el,c,pts,max,pts===max?'Perfect run. The agent would trust you with production.':pts>=max*.6?'Solid! Replay to hit a perfect score.':'Good start — replay and aim higher.')}})}
@@ -247,7 +247,7 @@ D.lab=(el)=>{const c=JSON.parse(el.dataset.cfg);c.kind='Lab';const goods=c.opts.
 $$('[data-demo]').forEach(el=>D[el.dataset.demo]&&D[el.dataset.demo](el));
 $$('[data-game]').forEach(el=>D[el.dataset.game]&&D[el.dataset.game](el));
 /* ---------- scoreboard ---------- */
-function rankOf(f){return f>=.85?['🏆 Agent Architect','You could teach this course.']:f>=.55?['🛠️ Agent Builder','Tools, loops and memory — all in your belt.']:f>=.25?['🔧 Apprentice','Good momentum — go back and play the games you skipped.']:['🌱 Rookie','Scroll back up and play a few games — they are worth XP!']}
+function rankOf(f){return f>=.85?['🏆 Agent Architect','You could teach this course.']:f>=.55?['🛠\uFE0F Agent Builder','Tools, loops and memory — all in your belt.']:f>=.25?['🔧 Apprentice','Good momentum — go back and play the games you skipped.']:['🌱 Rookie','Scroll back up and play a few games — they are worth XP!']}
 const gameEls=$$('[data-game]'),demoXP=$$('[data-demo]').length;
 function renderScore(){const box=$('#scoreboard');if(!box)return;
   let max=0,got=0;const rows=[];gameEls.forEach(el=>{const c=JSON.parse(el.dataset.cfg||'{}');const r=S.games[c.id];const m=r?r.max:(el.dataset.game==='quiz'?(c.pts||5)*c.qs.length:el.dataset.game==='swipe'?(c.pts||3)*c.cards.length:el.dataset.game==='sort'?(c.pts||c.items.length*3):el.dataset.game==='match'?(c.pts||c.pairs.length*3):(c.pts||c.opts.filter(o=>o.good).length*3+3));max+=m;got+=r?r.pts:0;rows.push([c.title,r?r.pts:0,m])});
@@ -257,5 +257,19 @@ renderScore();addEventListener('storage',renderScore);
 xpEl&&xpEl.addEventListener('click',()=>{const b=byeEl;b&&b.scrollIntoView({behavior:'smooth'})});
 const bb=$('.byebtn');bb&&bb.addEventListener('click',()=>{scrollTo({top:0,behavior:reduce?'auto':'smooth'});});
 const rs=$('[data-reset]');rs&&rs.addEventListener('click',()=>{if(confirm('Reset your XP and badges?')){try{localStorage.removeItem(KEY+'state')}catch(e){}location.reload()}});
-addEventListener('themechange',()=>{});
+
+/* ---------- consistent colour emoji (Twemoji SVG, falls back to the native glyph) ---------- */
+const EMO=/(?:\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*)*)|[#*0-9]\uFE0F?\u20E3/gu;
+const TW='https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/svg/';
+function twFile(s){let cps=[...s].map(c=>c.codePointAt(0));cps=s.includes('\u200D')?cps.filter((c,n)=>!(c===0xFE0F&&cps[n-1]>=0x1F900)):cps.filter(c=>c!==0xFE0F);return cps.map(c=>c.toString(16)).join('-')}
+function emojify(root){
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;if(!p||p.closest('script,style,textarea,pre,code,canvas,svg,.emoji-skip,button.copy'))return NodeFilter.FILTER_REJECT;EMO.lastIndex=0;return EMO.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
+  const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+  nodes.forEach(n=>{const t=n.nodeValue,f=document.createDocumentFragment();let last=0,m;EMO.lastIndex=0;
+    while((m=EMO.exec(t))){const ch=m[0];const cp=ch.codePointAt(0);
+      if(!(cp>=0x1F000||ch.includes('\uFE0F')||ch.includes('\u20E3'))){continue}
+      f.append(t.slice(last,m.index));const im=document.createElement('img');im.className='emoji';im.alt=ch;im.draggable=false;im.src=TW+twFile(ch)+'.svg';im.onerror=()=>im.replaceWith(document.createTextNode(ch));f.append(im);last=m.index+ch.length}
+    f.append(t.slice(last));n.replaceWith(f)})}
+emojify(document.body);
+let emT;new MutationObserver(()=>{clearTimeout(emT);emT=setTimeout(()=>emojify(document.body),30)}).observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
