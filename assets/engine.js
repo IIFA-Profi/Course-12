@@ -243,6 +243,42 @@ D.pipe=el=>{
   new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(el);
   setInterval(()=>{if(!vis)return;i=(i+1)%(nd.length+1);nd.forEach((n,k)=>n.classList.toggle('on',k===i-1));ar.forEach((a,k)=>a.classList.toggle('on',k<i-1))},1300);
 };
+/* ---------- Course 13 demos ---------- */
+D.pixels=el=>{reg('px-play',5,'Pixel peeper');
+  el.innerHTML='<div class="px"><canvas width="320" height="240"></canvas><div class="px-side"><div class="px-sw"></div><div class="px-v mono">Hover the image</div><label class="mono small">Resolution <input type="range" min="0" max="3" value="1" step="1"></label><div class="px-n mono small"></div></div></div>';
+  const cv=$('canvas',el),x=cv.getContext('2d'),rg=$('input',el),sw=$('.px-sw',el),v=$('.px-v',el),nn=$('.px-n',el);
+  const src=document.createElement('canvas');src.width=320;src.height=240;const s=src.getContext('2d');
+  const g=s.createLinearGradient(0,0,0,240);g.addColorStop(0,'#BFE3FF');g.addColorStop(1,'#E9F4FF');s.fillStyle=g;s.fillRect(0,0,320,240);
+  s.fillStyle='#8AA4BE';s.fillRect(0,190,320,50);
+  s.fillStyle='#C58B4E';s.beginPath();s.moveTo(70,90);s.lineTo(230,80);s.lineTo(250,200);s.lineTo(60,205);s.closePath();s.fill();
+  s.fillStyle='#A86F38';s.beginPath();s.moveTo(70,90);s.lineTo(105,70);s.lineTo(150,95);s.lineTo(110,118);s.closePath();s.fill();
+  s.fillStyle='#E9D9A6';s.fillRect(138,84,26,118);s.fillStyle='#F7B500';s.fillRect(170,150,62,26);s.fillStyle='#3A2B00';s.font='bold 12px sans-serif';s.fillText('FRAGILE',176,168);
+  s.strokeStyle='#5A3A18';s.lineWidth=3;s.beginPath();s.moveTo(76,112);s.lineTo(96,128);s.lineTo(88,146);s.stroke();
+  const sizes=[4,8,16,40];let px=sizes[1];
+  function draw(){x.imageSmoothingEnabled=false;x.clearRect(0,0,320,240);const w=320/px*4|0,h=240/px*4|0;const t=document.createElement('canvas');t.width=Math.max(1,320/px|0);t.height=Math.max(1,240/px|0);t.getContext('2d').drawImage(src,0,0,t.width,t.height);x.drawImage(t,0,0,320,240);
+    nn.textContent=t.width+' × '+t.height+' pixels × 3 = '+(t.width*t.height*3).toLocaleString('en')+' numbers';el._t=t}
+  rg.oninput=()=>{px=sizes[3-+rg.value];draw();if(!el._a){el._a=1;award('px-play',5,5,'Pixel peeper')}};
+  cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),t=el._t,ix=Math.floor((e.clientX-r.left)/r.width*t.width),iy=Math.floor((e.clientY-r.top)/r.height*t.height);const d=t.getContext('2d').getImageData(ix,iy,1,1).data;sw.style.background='rgb('+d[0]+','+d[1]+','+d[2]+')';v.innerHTML='pixel ('+ix+', '+iy+')<br><b style="color:#d33">R '+d[0]+'</b> · <b style="color:#1a9b4b">G '+d[1]+'</b> · <b style="color:#1D6FC0">B '+d[2]+'</b>';
+    draw();x.strokeStyle='#F7B500';x.lineWidth=2;const cw=320/t.width,ch=240/t.height;x.strokeRect(ix*cw,iy*ch,cw,ch);if(!el._b){el._b=1;setTimeout(()=>{if(!el._a){el._a=1;award('px-play',5,5,'Pixel peeper')}},2500)}});
+  rg.value=2;px=sizes[1];draw()};
+D.cvtasks=el=>{reg('cv-play',5,'Four ways to look');const T={cls:'Classification',det:'Detection',seg:'Segmentation',ocr:'OCR'};el._seen=new Set();
+  el.innerHTML='<div class="cvt"><div class="cvt-btns">'+Object.entries(T).map(([k,v])=>'<button type="button" data-t="'+k+'">'+v+'</button>').join('')+'</div><svg viewBox="0 0 400 260" class="cvt-svg"><rect width="400" height="260" fill="#E9F4FF"/><rect y="205" width="400" height="55" fill="#8AA4BE"/>'+
+  '<path d="M95 95 L285 85 L305 210 L85 215 Z" fill="#C58B4E"/><path d="M95 95 L135 72 L185 100 L140 124 Z" fill="#A86F38"/><rect x="178" y="90" width="28" height="122" fill="#E9D9A6"/><rect x="215" y="160" width="70" height="28" rx="3" fill="#F7B500"/><text x="250" y="179" font-size="13" font-weight="700" text-anchor="middle" fill="#3A2B00">FRAGILE</text><text x="120" y="196" font-size="11" fill="#5A3A18" font-family="monospace">#RO-48213</text><path d="M100 118 L122 135 L112 154" stroke="#5A3A18" stroke-width="3" fill="none"/>'+
+  '<g class="ov cls"><rect x="12" y="12" width="210" height="34" rx="8" fill="#05284D"/><text x="24" y="34" font-size="14" fill="#fff" font-weight="700">damaged parcel · 0.94</text></g>'+
+  '<g class="ov det" fill="none" stroke-width="2.5"><rect x="80" y="66" width="232" height="154" stroke="#F7B500" stroke-dasharray="6 4"/><rect x="210" y="155" width="80" height="38" stroke="#2EB7E0" stroke-dasharray="6 4"/><rect x="90" y="108" width="40" height="52" stroke="#E8615A" stroke-dasharray="6 4"/><text x="82" y="60" font-size="12" fill="#B07D00" stroke="none" font-weight="700">parcel 0.97</text><text x="214" y="208" font-size="11" fill="#0d7fa6" stroke="none" font-weight="700">label 0.91</text><text x="60" y="104" font-size="11" fill="#c0392b" stroke="none" font-weight="700">damage 0.83</text></g>'+
+  '<g class="ov seg"><path d="M95 95 L285 85 L305 210 L85 215 Z" fill="#2EB7E0" fill-opacity=".45"/><path d="M95 95 L135 72 L185 100 L140 124 Z" fill="#E8615A" fill-opacity=".6"/><text x="300" y="80" font-size="12" font-weight="700" fill="#0d7fa6">parcel pixels</text><text x="20" y="80" font-size="12" font-weight="700" fill="#c0392b">crushed corner</text></g>'+
+  '<g class="ov ocr"><rect x="212" y="158" width="76" height="32" fill="none" stroke="#9DBF3A" stroke-width="2.5"/><rect x="114" y="184" width="70" height="16" fill="none" stroke="#9DBF3A" stroke-width="2.5"/><rect x="12" y="12" width="250" height="34" rx="8" fill="#05284D"/><text x="24" y="34" font-size="13" fill="#9FE0A0" font-family="monospace">"FRAGILE", "#RO-48213"</text></g></svg><p class="cvt-cap mono small">Pick a task to see what it returns.</p></div>';
+  const bs=$$('button',el),cap=$('.cvt-cap',el),C={cls:'One label for the whole image, with a confidence.',det:'A box + label + confidence for every object it finds.',seg:'A mask: exactly which pixels belong to which object.',ocr:'The text it can read, with where it found it.'};
+  bs.forEach(b=>b.onclick=()=>{const k=b.dataset.t;bs.forEach(x=>x.classList.toggle('on',x===b));$$('.ov',el).forEach(o=>o.classList.toggle('show',o.classList.contains(k)));cap.textContent=T[k]+': '+C[k];el._seen.add(k);if(el._seen.size===4&&!el._a){el._a=1;award('cv-play',5,5,'Four ways to look')}})};
+D.lexicon=el=>{reg('lex-play',5,'Fooled the word list');
+  const L={great:2,love:2,good:1,fast:1,perfect:2,nice:1,happy:2,amazing:3,impressive:2,thanks:1,broken:-2,late:-1,bad:-2,hate:-2,delay:-1,worst:-3,slow:-1,crushed:-2,angry:-2,unacceptable:-3};
+  const P=[['Fast delivery, the box was perfect!','positive'],['Great, another delay. Just what I needed.','negative (sarcasm)'],['Not bad at all, I love it!','positive (negation)'],['Wow. Two weeks for a phone case. Impressive.','negative (sarcasm)']];
+  el.innerHTML='<div class="lex"><div class="lex-p">'+P.map((p,i)=>'<button type="button" data-i="'+i+'">'+esc(p[0])+'</button>').join('')+'</div><input type="text" class="lex-in" placeholder="…or type your own review" maxlength="160"><div class="lex-w"></div><div class="lex-r"></div></div>';
+  const inp=$('.lex-in',el),w=$('.lex-w',el),r=$('.lex-r',el);
+  function run(t,truth){const ws=t.split(/(\s+)/);let sc=0;w.innerHTML=ws.map(x=>{const k=x.toLowerCase().replace(/[^a-z]/g,''),v=L[k]||0;sc+=v;return v?'<mark class="'+(v>0?'p':'n')+'">'+esc(x)+'<sup>'+(v>0?'+':'')+v+'</sup></mark>':esc(x)}).join('');
+    const lab=sc>0?'positive':sc<0?'negative':'neutral';r.innerHTML='Word-list score <b>'+(sc>0?'+':'')+sc+'</b> → <b>'+lab+'</b>'+(truth?' · real meaning: <b>'+truth+'</b> '+(truth.startsWith(lab)?'<span class="ok">✓</span>':'<span class="bad">✗ fooled</span>'):'');
+    if(truth&&!truth.startsWith(lab)&&!el._a){el._a=1;award('lex-play',5,5,'Fooled the word list')}}
+  $$('.lex-p button',el).forEach(b=>b.onclick=()=>{const p=P[+b.dataset.i];inp.value=p[0];run(p[0],p[1])});inp.oninput=()=>run(inp.value,null);run(P[0][0],P[0][1])};
 /* ---------- GAMES ---------- */
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const head=(el,c,extra='')=>'<div class="gh"><span class="gt">'+c.kind+'</span><h4>'+esc(c.title)+'</h4><span class="score">'+extra+'</span></div>';
