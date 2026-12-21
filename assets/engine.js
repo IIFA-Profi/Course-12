@@ -10,7 +10,7 @@ const root=document.documentElement;
 const savedTheme=store.get('theme',null);if(savedTheme)root.dataset.theme=savedTheme;
 const tbtn=$('#theme');
 const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
-const syncT=()=>{if(tbtn)tbtn.textContent=isDark()?'☀\uFE0F':'🌙'};syncT();
+const syncT=()=>{if(tbtn)tbtn.classList.toggle('dark',isDark())};syncT();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',syncT);
 tbtn&&tbtn.addEventListener('click',()=>{root.dataset.theme=isDark()?'light':'dark';store.set('theme',root.dataset.theme);syncT();dispatchEvent(new Event('themechange'))});
 /* ---------- split titles ---------- */
 $$('.sp').forEach(h=>{let k=0;const walk=(n,ai)=>{[...n.childNodes].forEach(c=>{if(c.nodeType===3){const f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(t=>{if(!t)return;if(/^\s+$/.test(t)){f.append(' ');return}const w=document.createElement('span');w.className='w'+(ai?' ai':'');w.style.setProperty('--k',k);w.style.setProperty('--i',k);k++;w.textContent=t;f.append(w)});c.replaceWith(f)}else if(c.nodeType===1){walk(c,ai||c.tagName==='EM')}})};walk(h,false);$$('em',h).forEach(e=>e.replaceWith(...e.childNodes))});
@@ -33,20 +33,33 @@ function tokenize(code,lang){
 $$('.code').forEach(c=>{const pre=$('pre',c),lang=c.dataset.lang||'py';const raw=pre.textContent.replace(/^\n/,'').replace(/\s+$/,'');
   pre.innerHTML=raw.split('\n').map((l,i)=>'<span class="ln" style="--l:'+i+'">'+(tokenize(l,lang)||' ')+'</span>').join('');
   const b=$('button',c);if(b)b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(raw);b.textContent='copied ✓';setTimeout(()=>b.textContent='copy',1400)}});
-/* ---------- gamification core ---------- */
-const S=store.get('state',{xp:0,seen:{},games:{}});
+/* ---------- gamification core ----------
+   XP is never accumulated blindly: it is always recomputed as the sum of the best score of every
+   activity on the page (capped at that activity's maximum), so the total can't drift or double count. */
+const OLD=store.get('state',null);
+const S=store.get('state2',null)||{games:OLD&&OLD.games?OLD.games:{},seen:{}};
+const REG={};
+function reg(id,max,title){REG[id]={max,title}}
+const xpOf=()=>Object.keys(REG).reduce((t,id)=>t+Math.min(REG[id].max,(S.games[id]||{pts:0}).pts),0);
+const maxOf=()=>Object.values(REG).reduce((t,r)=>t+r.max,0);
+function save(){S.tot=maxOf();S.got=xpOf();S.title=document.title;store.set('state2',S)}
 const xpEl=$('#xp');
-function renderXP(bump){if(xpEl){xpEl.textContent='⭐ '+S.xp+' XP';if(bump){xpEl.classList.remove('bump');void xpEl.offsetWidth;xpEl.classList.add('bump')}}}
-renderXP();
-let toastT;const toastEl=document.createElement('div');toastEl.className='toast';document.body.append(toastEl);
+function renderXP(bump){if(!xpEl)return;const b=$('b',xpEl),sm=$('small',xpEl);b.textContent=xpOf();sm.textContent='/ '+maxOf()+' XP';xpEl.title='Your XP: '+xpOf()+' of '+maxOf()+' — click for the scoreboard';
+  if(bump){xpEl.classList.remove('bump');void xpEl.offsetWidth;xpEl.classList.add('bump')}}
+let toastT;const toastEl=document.createElement('div');toastEl.className='toast';toastEl.setAttribute('role','status');document.body.append(toastEl);
 function toast(h){toastEl.innerHTML=h;toastEl.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('show'),2600)}
-function award(id,pts,max,title){const prev=S.games[id]||{pts:0};S.games[id]={pts:Math.max(prev.pts,pts),max,title};const gain=Math.max(0,pts-prev.pts);S.xp+=gain;store.set('state',S);renderXP(gain>0);renderScore();if(gain>0)toast('<b>+'+gain+' XP</b> · '+esc(title));return gain}
+function award(id,pts,max,title){if(!REG[id])reg(id,max,title);max=REG[id].max;pts=Math.max(0,Math.min(pts,max));
+  const prev=(S.games[id]||{pts:0}).pts;const best=Math.max(prev,pts);S.games[id]={pts:best,max,title:REG[id].title||title};const gain=best-prev;save();renderXP(gain>0);renderScore();
+  if(gain>0)toast('<b>+'+gain+' XP</b> · '+esc(REG[id].title||title)+' <span class="tmut">'+best+' / '+max+'</span>');
+  else if(pts<best)toast('Best score kept · '+esc(REG[id].title||title)+' <span class="tmut">'+best+' / '+max+'</span>');
+  else if(prev>=max)toast('Already maxed · '+esc(REG[id].title||title)+' <span class="tmut">'+best+' / '+max+'</span>');
+  return gain}
 const sections=$$('.hero,.divider,.slide,.bye');
 sections.forEach((s,i)=>{s._i=i});
-function seen(s){const k=s.dataset.n||s.className;if(S.seen[k])return;S.seen[k]=1;S.xp+=1;store.set('state',S);renderXP(false)}
+function seen(s){const k=s.dataset.n;if(!k||S.seen[k])return;S.seen[k]=1;save()}
 /* confetti */
 const cvC=document.createElement('canvas');cvC.className='confetti';document.body.append(cvC);
-function confetti(n=140,ox=.5,oy=.6){if(reduce)return;const c=cvC,x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;const cols=['#F7B500','#1D6FC0','#fff','#FF7A45','#12a150','#74B6F7'];
+function confetti(n=140,ox=.5,oy=.6){if(reduce)return;const c=cvC,x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;const cols=['#F7B500','#FFD966','#1D6FC0','#8EC5FF','#ffffff'];
   const ps=Array.from({length:n},()=>({x:innerWidth*ox,y:innerHeight*oy,vx:(Math.random()-.5)*16,vy:-Math.random()*16-4,r:Math.random()*6+3,c:cols[Math.random()*cols.length|0],a:Math.random()*6,va:(Math.random()-.5)*.4,l:1}));
   (function f(){x.clearRect(0,0,c.width,c.height);let alive=0;ps.forEach(p=>{p.vy+=.45;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;p.l-=.008;if(p.l>0&&p.y<innerHeight+20){alive++;x.save();x.globalAlpha=Math.max(0,p.l);x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore()}});if(alive)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)})()}
 window.__confetti=confetti;
@@ -59,21 +72,21 @@ $$('[data-r],.slide,.divider,.hero,.bye,.code').forEach(e=>io.observe(e));
 /* ---------- topbar / rail / counter ---------- */
 const prog=$('.progress i'),chapEl=$('.topbar .chap'),cnt=$('.counter');
 const rail=$('.rail');
-const total=$$('[data-n]').length?Math.max(...$$('[data-n]').map(s=>+s.dataset.n)):sections.length;
-sections.forEach((s,i)=>{const a=document.createElement('a');a.href='#'+(s.id||(s.id='s'+i));if(s.classList.contains('divider'))a.className='div';a.dataset.label=(s.dataset.n?String(s.dataset.n).padStart(2,'0')+' · ':'')+(s.dataset.ch||'');rail&&rail.append(a)});
+const total=sections.length;
+sections.forEach((s,i)=>{const a=document.createElement('a');a.href='#'+(s.id||(s.id='s'+i));if(s.classList.contains('divider')||s.classList.contains('hero'))a.className='div';a.dataset.label=(s.dataset.n?String(s.dataset.n).padStart(2,'0')+' · ':'')+(s.dataset.ch||'');rail&&rail.append(a)});
 const railA=rail?$$('a',rail):[];
 /* divider kicker + toc */
 const divs=$$('.divider:not(.bye)');
 divs.forEach((d,k)=>{const next=divs[k+1]||byeEl;const mine=sections.filter(s=>s.classList.contains('slide')&&s._i>d._i&&(!next||s._i<next._i));
   const ns=mine.map(s=>+s.dataset.n),kk=$('.kicker',d);
   if(kk&&!ns.length)kk.textContent='Chapter '+String(k+1).padStart(2,'0');if(kk&&ns.length)kk.textContent='Chapter '+String(k+1).padStart(2,'0')+' · slides '+String(ns[0]).padStart(2,'0')+(ns.length>1?'–'+String(ns[ns.length-1]).padStart(2,'0'):'');
-  const toc=$('.toc',d);if(toc)toc.innerHTML=mine.map(s=>'<a href="#'+s.id+'"><b>'+String(s.dataset.n).padStart(2,'0')+'</b>'+esc((t=>t.length>46?t.slice(0,45).trim()+'…':t)(($('.sh h2',s)||{textContent:''}).textContent.trim()))+'</a>').join('')});
+  const toc=$('.toc',d);const core=mine.filter(s=>!s.classList.contains('try')&&!s.classList.contains('how')),shown=core.slice(0,8),more=core.length-shown.length;if(toc)toc.innerHTML=shown.map(s=>'<a href="#'+s.id+'"><b>'+String(s.dataset.n).padStart(2,'0')+'</b>'+esc((t=>t.length>46?t.slice(0,45).trim()+'…':t)(($('.sh h2',s)||{textContent:''}).textContent.trim()))+'</a>').join('')+(more>0?'<a href="#'+core[8].id+'" class="more"><b>+'+more+'</b>more slides</a>':'')});
 function onScroll(){
   const h=root,p=scrollY/Math.max(1,h.scrollHeight-innerHeight);prog&&prog.style.setProperty('--prog',Math.min(1,p));
   let cur=0;sections.forEach((s,i)=>{if(s.getBoundingClientRect().top<innerHeight*.5)cur=i});
   railA.forEach((a,i)=>a.classList.toggle('on',i===cur));
   const s=sections[cur];let sc=s;for(let i=cur;i>=0;i--){if(sections[i].dataset.n){sc=sections[i];break}}
-  if(chapEl){let ch='';for(let i=cur;i>=0;i--){if(sections[i].dataset.ch){ch=sections[i].dataset.ch;break}}chapEl.innerHTML='<span>'+esc(ch)+'</span>'}
+  if(chapEl){let ch='';for(let i=cur;i>=0;i--){if(sections[i].dataset.ch){ch=sections[i].dataset.ch;break}}chapEl.innerHTML='Chapter · <span>'+esc(ch)+'</span>'}
   if(cnt)cnt.innerHTML='<b>'+String(sc.dataset.n||1).padStart(2,'0')+'</b> / '+String(total).padStart(2,'0');
   if(!reduce){
     $$('[data-speed]').forEach(el=>{const r=el.parentElement.getBoundingClientRect();if(r.bottom<-200||r.top>innerHeight+200)return;const d=(r.top+r.height/2-innerHeight/2)*parseFloat(el.dataset.speed);el.style.transform='translate3d(0,'+d.toFixed(1)+'px,0)'});
@@ -108,13 +121,13 @@ $$('.flowbox').forEach(box=>{
     if(code){$$('.ln',code).forEach(l=>l.classList.remove('hl'));if(s&&s.dataset.hl){const [a,b]=s.dataset.hl.split('-').map(Number);$$('.ln',code).forEach((l,k)=>{if(k>=a&&k<=(isNaN(b)?a:b))l.classList.add('hl')})}}
     if(s&&s.hasAttribute('data-gate')&&gate){waiting=true;gate.hidden=false}}
   function next(){if(!vis||waiting||Date.now()<paused)return;if(cur>=steps.length-1){if(box._end){box._end=0;set(0)}else box._end=1;return}set(cur+1)}
-  steps.forEach(s=>{if(s.hasAttribute('data-gate'))s.dataset.g=1});
+  steps.forEach(s=>{if(s.hasAttribute('data-gate'))s.dataset.g=1});if(gate){box._xid='hitl-'+$$('.flowbox').indexOf(box);reg(box._xid,5,'Approved like a boss')}
   new IntersectionObserver(e=>{vis=e[0].isIntersecting;if(vis&&cur<0)set(0)}).observe(box);
   setInterval(()=>{if(!reduce)next()},delay);
   steps.forEach((s,i)=>s.addEventListener('click',()=>{paused=Date.now()+9000;set(i)}));
   box.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;
     if(a.dataset.act==='replay'){paused=0;box._end=0;steps.forEach(s=>{if(s.dataset.g)s.setAttribute('data-gate','')});set(0)}
-    if(a.dataset.act==='approve'){waiting=false;gate.hidden=true;steps[cur].removeAttribute('data-gate');set(Math.min(cur+1,steps.length-1));award(box.id||'hitl-'+cur,5,5,'Approved like a boss')}
+    if(a.dataset.act==='approve'){waiting=false;gate.hidden=true;steps[cur].removeAttribute('data-gate');set(Math.min(cur+1,steps.length-1));award(box._xid,5,5,'Approved like a boss')}
     if(a.dataset.act==='reject'){gate.hidden=true;log.insertAdjacentHTML('beforeend','<div class="e">Rejected by human — action cancelled, agent stops.</div>');waiting=true;setTimeout(()=>{steps.forEach(s=>{if(s.dataset.g)s.setAttribute('data-gate','')});box._end=0;set(0)},3200)}});
 });
 /* ---------- scrolly (sticky stage + steps) ---------- */
@@ -123,6 +136,32 @@ $$('.scrolly').forEach(sc=>{const steps=$$('.sc-steps .step',sc),log=$('.log',sc
     if(code){$$('.ln',code).forEach(l=>l.classList.remove('hl'));const s=steps[i];if(s&&s.dataset.hl){const [a,b]=s.dataset.hl.split('-').map(Number);$$('.ln',code).forEach((l,k)=>{if(k>=a&&k<=(isNaN(b)?a:b))l.classList.add('hl')})}}
     if(cap)cap.textContent=(i+1)+' / '+steps.length}
   const io2=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)set(steps.indexOf(e.target))}),{rootMargin:'-42% 0px -42% 0px'});steps.forEach(s=>io2.observe(s));set(0)});
+/* ---------- Course-1 style explainers ---------- */
+const rng=spec=>{const o=new Set();String(spec||'').split(',').forEach(p=>{p=p.trim();if(!p)return;const [a,b]=p.split('-').map(Number);for(let i=a;i<=(isNaN(b)?a:b);i++)o.add(i)});return o};
+function lightLines(code,spec,dim){const L=$$('.ln',code),set=rng(spec);L.forEach((l,k)=>{l.classList.toggle('hl',set.has(k));l.classList.toggle('dim',!!dim&&set.size>0&&!set.has(k))});
+  const first=L.find((l,k)=>set.has(k)),pre=$('pre',code);if(first&&pre&&pre.scrollHeight>pre.clientHeight+4){pre.scrollTo({top:Math.max(0,first.offsetTop-pre.clientHeight/3),behavior:reduce?'auto':'smooth'})}}
+function xpDone(el,pts){const id=el.dataset.xpid;if(!id||el._done)return;el._done=1;award(id,pts,pts,el.dataset.title)}
+/* How it works: sticky coloured bar, steps light their segment (Course-1 slide 10) */
+$$('.hw').forEach(el=>{const segs=$$('.seg',el),steps=$$('.steps .step',el),nm=$('.sc-caption .scn',el),ct=$('.sc-caption .ct',el);reg(el.dataset.xpid,5,el.dataset.title);el._seen=new Set();
+  const o=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const k=+e.target.dataset.k;
+    steps.forEach(s=>s.classList.toggle('on',+s.dataset.k===k));segs.forEach(s=>s.classList.toggle('on',+s.dataset.k===k));
+    nm.innerHTML='<b>'+esc(e.target.dataset.nm.replace(/<[^>]+>/g,''))+'</b> '+(segs[k]?esc(segs[k].textContent):'');ct.textContent=(k+1)+' / '+steps.length;
+    el._seen.add(k);if(el._seen.size===steps.length)xpDone(el,5)}),{rootMargin:'-40% 0px -40% 0px'});steps.forEach(s=>o.observe(s))});
+/* Code walkthrough: steps highlight code lines + diagram nodes (Course-1 slide 18) */
+$$('.cw').forEach(el=>{const steps=$$('.cw-step',el),code=$('.cw-code',el),cap=$('.ds-cap .cap',el),ct=$('.ds-cap .ct',el),nodes=$$('.cw-tree .nd',el),eds=$$('.cw-tree .eds path',el);reg(el.dataset.xpid,5,el.dataset.title);el._seen=new Set();
+  function set(i){const s=steps[i];steps.forEach(x=>x.classList.toggle('on',x===s));lightLines(code,s.dataset.lines,true);
+    const on=new Set((s.dataset.nodes||'').split(',').filter(Boolean));nodes.forEach(n=>{n.classList.toggle('on',on.has(n.dataset.n));n.classList.toggle('off',on.size>0&&!on.has(n.dataset.n))});
+    eds.forEach(p=>{const [a,b]=p.dataset.e.split('>');p.classList.toggle('on',on.has(a)&&on.has(b))});
+    cap.textContent=s.dataset.cap;ct.textContent=(i+1)+' / '+steps.length;el._seen.add(i);if(el._seen.size===steps.length)xpDone(el,5)}
+  const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)set(steps.indexOf(e.target))}),{rootMargin:'-45% 0px -45% 0px'});steps.forEach(s=>o.observe(s));
+  steps.forEach((s,i)=>s.addEventListener('click',()=>set(i)));requestAnimationFrame(()=>set(0))});
+/* Run the code (Course-1 slide 20) */
+$$('.rc').forEach(el=>{const btn=$('.rc-btn',el),out=$('.rc-out',el);reg(el.dataset.xpid,5,el.dataset.title);
+  btn.addEventListener('click',()=>{out.classList.remove('ran');void out.offsetWidth;out.classList.add('ran');$('span',btn).textContent='Run again';xpDone(el,5)})});
+/* Linked code: a chip lights the lines that implement it (Course-1 slide 27) */
+$$('.lc').forEach(el=>{const chips=$$('.lc-chip',el),code=$('.lc-code',el);reg(el.dataset.xpid,5,el.dataset.title);el._seen=new Set();
+  const pick=(c,stick)=>{chips.forEach(x=>x.classList.toggle('on',x===c));lightLines(code,c?c.dataset.lines:'',true);if(c&&stick){el._seen.add(c.dataset.lk);if(el._seen.size===chips.length)xpDone(el,5)}};
+  chips.forEach(c=>{c.addEventListener('click',()=>{el._pin=c;pick(c,true)});c.addEventListener('mouseenter',()=>pick(c,false));c.addEventListener('mouseleave',()=>pick(el._pin||null,false))})});
 /* tabs */
 $$('.tabs').forEach(t=>{const bs=$$('button',t);const panes=$$(t.dataset.panes?'#'+t.dataset.panes+' .pane':'.pane',t.parentElement);bs.forEach((b,i)=>b.onclick=()=>{bs.forEach((x,k)=>x.classList.toggle('on',k===i));panes.forEach((p,k)=>p.classList.toggle('on',k===i))})});
 /* ---------- demos ---------- */
@@ -140,7 +179,7 @@ D.orbit=el=>{
   g.forEach((n,i)=>n.onclick=()=>go(i));el.querySelector('[data-r0]').onclick=()=>{loops=0;lc.textContent=0;go(0)};
   new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(el);
 };
-D.vector=el=>{
+D.vector=el=>{reg('vec-play',5,'Vector explorer');
   el.innerHTML='<canvas width="760" height="440"></canvas><div class="stat" id="vr"></div><p class="cap">Drag the ★ query vector — the smaller the angle, the higher the cosine similarity.</p>';
   const cv=el.querySelector('canvas'),ctx=cv.getContext('2d'),W=760,H=440,O=[70,H-50],Sx=330;
   const words=[['dog',64,.82,'#1D8CD0'],['puppy',69,.78,'#1D8CD0'],['cat',57,.86,'#1D8CD0'],['kitten',61,.7,'#1D8CD0'],['car',22,.9,'#FF7A45'],['truck',27,.78,'#FF7A45'],['bus',17,.7,'#FF7A45'],['pizza',41,.86,'#12a150'],['pasta',46,.74,'#12a150'],['bread',36,.66,'#12a150']].map(([w,a,l,c])=>({w,c,x:Math.cos(a*Math.PI/180)*l,y:Math.sin(a*Math.PI/180)*l}));
@@ -156,7 +195,7 @@ D.vector=el=>{
   const at=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;q={x:Math.max(.02,(x-O[0])/(Sx*1.4)),y:Math.max(.02,(O[1]-y)/Sx)};draw();if(!el._a){el._a=1;award('vec-play',5,5,'Vector explorer')}};
   cv.onpointerdown=e=>{drag=true;cv.setPointerCapture(e.pointerId);at(e)};cv.onpointermove=e=>drag&&at(e);cv.onpointerup=()=>drag=false;draw();addEventListener('themechange',draw);
 };
-D.nxm=el=>{
+D.nxm=el=>{reg('nxm-play',5,'Spotted the N×M explosion');
   el.innerHTML='<div class="tabs"><button class="on" data-m="0">Point-to-point (NxM)</button><button data-m="1">With MCP (N+M)</button></div><canvas width="760" height="360" style="margin-top:14px"></canvas><div class="rng"><span>N agents</span><input type="range" min="1" max="8" value="4" id="n"><output>4</output></div><div class="rng"><span>M data sources</span><input type="range" min="1" max="8" value="5" id="m"><output>5</output></div><div class="stat"><div class="bad"><small>Custom integrations to maintain</small><b id="a">20</b></div><div class="good"><small>With one standard protocol</small><b id="b">9</b></div></div>';
   const cv=el.querySelector('canvas'),ctx=cv.getContext('2d'),W=760,H=360;let mode=0;const rn=el.querySelector('#n'),rm=el.querySelector('#m');const yy=(i,n)=>H*(i+1)/(n+1);
   function draw(){const n=+rn.value,m=+rm.value;rn.nextElementSibling.textContent=n;rm.nextElementSibling.textContent=m;el.querySelector('#a').textContent=n*m;el.querySelector('#b').textContent=n+m;
@@ -170,7 +209,7 @@ D.nxm=el=>{
   rn.oninput=rm.oninput=()=>{draw();if(!el._a&&mode===1&&+rn.value*+rm.value>=30){el._a=1;award('nxm-play',5,5,'Spotted the N×M explosion')}};
   el.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{mode=+b.dataset.m;el.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));draw()});draw();addEventListener('themechange',draw);
 };
-D.chunk=el=>{
+D.chunk=el=>{reg('chunk-play',5,'Chunk tinkerer');
   const txt=el.dataset.text.split(/\s+/);
   el.innerHTML='<div class="chunks" style="font-size:16px"></div><div class="rng"><span>Chunk size (words)</span><input type="range" min="8" max="60" value="30" id="cs"><output></output></div><div class="rng"><span>Overlap (words)</span><input type="range" min="0" max="20" value="6" id="ov"><output></output></div><div class="stat"><div><small>Chunks created</small><b id="cn">0</b></div><div><small>Words duplicated by overlap</small><b id="cd">0</b></div></div>';
   const cols=['#d9ecff','#ffeccc','#dcf5e6','#efe0ff'],cs=el.querySelector('#cs'),ov=el.querySelector('#ov'),box=el.querySelector('.chunks');
@@ -179,14 +218,14 @@ D.chunk=el=>{
     el.querySelector('#cn').textContent=starts.length;el.querySelector('#cd').textContent=txt.filter((w,i)=>{let c=0;starts.forEach(st=>{if(i>=st&&i<st+s)c++});return c>1}).length}
   cs.oninput=ov.oninput=()=>{draw();if(!el._a){el._a=1;award('chunk-play',5,5,'Chunk tinkerer')}};draw();
 };
-D.win=el=>{
+D.win=el=>{reg('win-play',5,'Forgetful agent discovered');
   const M=[['user','Hi, I\'m Alex.'],['agent','Nice to meet you, Alex!'],['user','I prefer window seats.'],['agent','Noted — window seats.'],['user','Book me a flight to Berlin.'],['agent','Which day?'],['user','Next Monday, under €300.'],['agent','Searching flights…']];
   el.innerHTML='<div class="rng"><span>Window size N</span><input type="range" min="1" max="8" value="4"><output></output></div><div class="msgs"></div><div class="bar"><i></i></div><p class="cap">Window Buffer Memory keeps only the last N messages — older turns are dropped so the context window never overflows. Set N=2 and ask yourself: does the agent still remember Alex\'s seat preference?</p>';
   const r=el.querySelector('input'),box=el.querySelector('.msgs'),b=el.querySelector('.bar i');
   function draw(){const n=+r.value;r.nextElementSibling.textContent=n;box.innerHTML=M.map(([w,t],i)=>'<div class="'+(i>=M.length-n?'keep':'drop')+'"><b>'+w+'</b>'+t+'</div>').join('');b.style.width=(n/M.length*100)+'%'}
   r.oninput=()=>{draw();if(!el._a&&+r.value<=2){el._a=1;award('win-play',5,5,'Forgetful agent discovered')}};draw();
 };
-D.validate=el=>{
+D.validate=el=>{reg('validate-play',5,'Schema breaker');
   el.innerHTML='<h4>Try it: the backend validates what the LLM sends against the schema</h4><textarea class="in-json" spellcheck="false"></textarea><div class="ctl"><button class="btn ghost" data-s="0">✓ valid call</button><button class="btn ghost" data-s="1">✗ bad enum</button><button class="btn ghost" data-s="2">✗ missing required</button></div><div class="res"></div>';
   const ta=el.querySelector('textarea'),res=el.querySelector('.res');
   const ex=['{\n  "status": "open",\n  "created_at": "2026-03-14"\n}','{\n  "status": "finished",\n  "created_at": "2026-03-14"\n}','{\n  "status": "closed"\n}'];let bad=0;
@@ -209,28 +248,28 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random(
 const head=(el,c,extra='')=>'<div class="gh"><span class="gt">'+c.kind+'</span><h4>'+esc(c.title)+'</h4><span class="score">'+extra+'</span></div>';
 function finish(el,c,pts,max,msg){const g=el.querySelector('.gbody');award(c.id,pts,max,c.title);if(pts>=max*.6)confetti(90,.5,.6);
   g.innerHTML='<div class="done"><div class="big">'+pts+' / '+max+' XP</div><p>'+msg+'</p><button class="btn sun" data-again>↻ Play again</button></div>';g.querySelector('[data-again]').onclick=()=>D[el.dataset.game](el,true)}
-D.quiz=(el)=>{const c=JSON.parse(el.dataset.cfg);c.kind='Quiz';const per=c.pts||5,max=per*c.qs.length;let i=0,pts=0;
+D.quiz=(el)=>{const c=JSON.parse(el.dataset.cfg);c.kind='Quiz';const per=c.pts||5,max=per*c.qs.length;reg(c.id,max,c.title);let i=0,pts=0;
   el.classList.add('game');el.innerHTML=head(el,c,'<span class="sc">0 XP</span>')+'<div class="gbody"></div>';const g=el.querySelector('.gbody'),sc=el.querySelector('.sc');
   function show(){const q0=c.qs[i];const ord=shuffle(q0.o.map((_,k)=>k));const q={...q0,o:ord.map(k=>q0.o[k]),a:ord.indexOf(q0.a)};g.innerHTML='<div class="prog"><i style="width:'+(i/c.qs.length*100)+'%"></i></div><div class="q">'+(i+1)+'/'+c.qs.length+' · '+q.q+'</div><div class="opts">'+q.o.map((o,k)=>'<button class="opt" data-k="'+k+'">'+o+'</button>').join('')+'</div><div class="why" hidden></div>';
     g.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;g.querySelectorAll('.opt').forEach(x=>x.disabled=true);g.querySelectorAll('.opt')[q.a].classList.add('ok');if(k===q.a)pts+=per;else b.classList.add('no');sc.textContent=pts+' XP';
       const w=g.querySelector('.why');w.hidden=false;w.innerHTML=(k===q.a?'<b>Correct!</b> ':'<b>Not quite.</b> ')+(q.why||'')+'<div class="ctl"><button class="btn sun" data-nx>'+(i+1<c.qs.length?'Next →':'Finish')+'</button></div>';
       w.querySelector('[data-nx]').onclick=()=>{i++;if(i<c.qs.length)show();else finish(el,c,pts,max,pts===max?'Perfect run. The agent would trust you with production.':pts>=max*.6?'Solid! Replay to hit a perfect score.':'Good start — replay and aim higher.')}})}
   show()};
-D.swipe=(el)=>{const c=JSON.parse(el.dataset.cfg);c.kind='Swipe';const per=c.pts||3,max=per*c.cards.length;let i=0,pts=0;const cards=shuffle(c.cards);
+D.swipe=(el)=>{const c=JSON.parse(el.dataset.cfg);c.kind='Swipe';const per=c.pts||3,max=per*c.cards.length;reg(c.id,max,c.title);let i=0,pts=0;const cards=shuffle(c.cards);
   el.classList.add('game');el.innerHTML=head(el,c,'<span class="sc">0 XP</span>')+'<div class="gbody"></div>';const g=el.querySelector('.gbody'),sc=el.querySelector('.sc');
   function show(){const k=cards[i];g.innerHTML='<div class="prog"><i style="width:'+(i/cards.length*100)+'%"></i></div><p style="text-align:center;color:var(--on-deep-muted);margin:0 0 8px">'+(c.prompt||'')+'</p><div class="swipe-card">'+k.t+(k.sub?'<small>'+k.sub+'</small>':'')+'</div><div class="opts two"><button class="opt" data-a="0">← '+esc(c.labels[0])+'</button><button class="opt" data-a="1">'+esc(c.labels[1])+' →</button></div><div class="why" hidden></div>';
     const card=g.querySelector('.swipe-card');
     const ans=a=>{if(g._lock)return;g._lock=1;const ok=a===k.a;card.classList.add(ok?'ok':'no');if(ok)pts+=per;sc.textContent=pts+' XP';const w=g.querySelector('.why');w.hidden=false;w.innerHTML=(ok?'<b>Yes!</b> ':'<b>Oops.</b> ')+(k.why||'');setTimeout(()=>{g._lock=0;i++;if(i<cards.length)show();else finish(el,c,pts,max,pts===max?'Flawless sorting!':'Nice. Replay for a perfect sort.')},ok?900:1700)};
     g.querySelectorAll('.opt').forEach(b=>b.onclick=()=>ans(+b.dataset.a));g._ans=ans;
     let sx=null;card.addEventListener('pointerdown',e=>sx=e.clientX);card.addEventListener('pointerup',e=>{if(sx==null)return;const d=e.clientX-sx;sx=null;if(Math.abs(d)>50)ans(d>0?1:0)})}
-  g._key=e=>{if(!isVis(el)||!g._ans)return;if(e.key==='a'||e.key==='A')g._ans(0);if(e.key==='d'||e.key==='D')g._ans(1)};addEventListener('keydown',g._key);show()};
+  if(el._key)removeEventListener('keydown',el._key);el._key=e=>{if(!isVis(el)||!g._ans||!g.isConnected)return;if(e.key==='a'||e.key==='A')g._ans(0);if(e.key==='d'||e.key==='D')g._ans(1)};addEventListener('keydown',el._key);show()};
 function isVis(el){const r=el.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0}
-D.sort=(el)=>{const c=JSON.parse(el.dataset.cfg);c.kind='Order';const n=c.items.length,max=c.pts||n*3;let pos=0,pts=max,miss=0;
+D.sort=(el)=>{const c=JSON.parse(el.dataset.cfg);c.kind='Order';const n=c.items.length,max=c.pts||n*3;reg(c.id,max,c.title);let pos=0,pts=max,miss=0;
   el.classList.add('game');el.innerHTML=head(el,c,'<span class="sc">mistakes 0</span>')+'<p style="margin:0 0 6px;color:var(--on-deep-muted)">'+c.prompt+'</p><div class="gbody"></div>';const g=el.querySelector('.gbody'),sc=el.querySelector('.sc');
   g.innerHTML='<div class="sortbox">'+c.items.map((_,k)=>'<div class="slot"><i>'+(k+1)+'</i><span></span></div>').join('')+'</div><div class="pool">'+shuffle(c.items.map((t,k)=>[t,k])).map(([t,k])=>'<button data-k="'+k+'">'+t+'</button>').join('')+'</div>';
   const slots=[...g.querySelectorAll('.slot')];
   g.querySelectorAll('.pool button').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(k===pos){const s=slots[pos];s.classList.add('filled','ok');s.querySelector('span').innerHTML=b.innerHTML;b.disabled=true;pos++;if(pos===n)setTimeout(()=>finish(el,c,Math.max(Math.round(max*.4),max-miss*Math.ceil(max/n/2)),max,miss===0?'Perfect order — zero mistakes!':'Ordered! '+miss+' misstep'+(miss>1?'s':'')+' along the way.'),500)}else{miss++;sc.textContent='mistakes '+miss;b.style.animation='shake .4s';setTimeout(()=>b.style.animation='',420)}})};
-D.match=(el)=>{const c=JSON.parse(el.dataset.cfg);c.kind='Match';const n=c.pairs.length,max=c.pts||n*3;let sel=null,done=0,miss=0;
+D.match=(el)=>{const c=JSON.parse(el.dataset.cfg);c.kind='Match';const n=c.pairs.length,max=c.pts||n*3;reg(c.id,max,c.title);let sel=null,done=0,miss=0;
   el.classList.add('game');el.innerHTML=head(el,c,'<span class="sc">0 / '+n+'</span>')+'<p style="margin:0 0 10px;color:var(--on-deep-muted)">'+c.prompt+'</p><div class="gbody"></div>';const g=el.querySelector('.gbody'),sc=el.querySelector('.sc');
   const L=c.pairs.map((p,k)=>[p[0],k]),R=shuffle(c.pairs.map((p,k)=>[p[1],k]));
   g.innerHTML='<div class="match">'+L.map((l,k)=>'<button data-s="l" data-k="'+l[1]+'">'+l[0]+'</button><button data-s="r" data-k="'+R[k][1]+'">'+R[k][0]+'</button>').join('')+'</div>';
@@ -238,26 +277,40 @@ D.match=(el)=>{const c=JSON.parse(el.dataset.cfg);c.kind='Match';const n=c.pairs
     if(!sel||sel.dataset.s===b.dataset.s){g.querySelectorAll('button.sel').forEach(x=>x.classList.remove('sel'));if(sel===b){sel=null;return}sel=b;b.classList.add('sel');return}
     if(sel.dataset.k===b.dataset.k){[sel,b].forEach(x=>{x.classList.remove('sel');x.classList.add('done')});sel=null;done++;sc.textContent=done+' / '+n;if(done===n)setTimeout(()=>finish(el,c,Math.max(Math.round(max*.4),max-miss),max,miss===0?'All matched without a single miss.':'Matched all '+n+' with '+miss+' miss'+(miss>1?'es':'')+'.'),400)}
     else{miss++;[sel,b].forEach(x=>{x.classList.add('no');setTimeout(()=>x.classList.remove('no','sel'),420)});sel=null}})};
-D.lab=(el)=>{const c=JSON.parse(el.dataset.cfg);c.kind='Lab';const goods=c.opts.filter(o=>o.good).length,max=c.pts||goods*3+3;
+D.lab=(el)=>{const c=JSON.parse(el.dataset.cfg);c.kind='Lab';const goods=c.opts.filter(o=>o.good).length,max=c.pts||goods*3+3;reg(c.id,max,c.title);
   el.classList.add('game');el.innerHTML=head(el,c,'')+'<p style="margin:0 0 6px;color:var(--on-deep-muted)">'+c.prompt+'</p><div class="gbody"><div class="lab-t">'+shuffle(c.opts).map((o,k)=>'<label><input type="checkbox" data-g="'+(o.good?1:0)+'" data-o="'+esc(o.out)+'"><span>'+o.t+'</span></label>').join('')+'</div><div class="ctl"><button class="btn sun" data-run>▶ Run it</button></div><div class="lab-out"></div></div>';
   const out=el.querySelector('.lab-out');
   el.querySelector('[data-run]').onclick=()=>{const bs=[...el.querySelectorAll('input')];out.innerHTML='';let good=0,bad=0;bs.forEach(b=>{if(b.checked){const d=document.createElement('div');d.className=b.dataset.g==='1'?'':'bad';d.textContent=b.dataset.o;out.append(d);b.dataset.g==='1'?good++:bad++}});
     if(!good&&!bad){out.innerHTML='<div class="bad">Nothing selected — the agent has nothing to work with.</div>';return}
-    const pts=Math.max(0,good*3-bad*2)+(good===goods&&!bad?3:0);const d=document.createElement('div');d.className=pts>=max?'':'bad';d.style.fontWeight=700;d.textContent=pts>=max?'✓ Agent ships. +'+pts+' XP':'Score: '+pts+' / '+max+' — tweak your picks and run again.';out.append(d);award(c.id,pts,max,c.title);if(pts>=max)confetti(110,.5,.7)}};
+    const pts=Math.max(0,good*3-bad*2)+(good===goods&&!bad?3:0);const d=document.createElement('div');d.className=pts>=max?'':'bad';d.style.fontWeight=700;d.textContent=pts>=max?'✓ Agent ships. '+pts+' / '+max+' XP':'Score: '+pts+' / '+max+' — tweak your picks and run again.';out.append(d);award(c.id,pts,max,c.title);if(pts>=max)confetti(110,.5,.7)}};
 $$('[data-demo]').forEach(el=>D[el.dataset.demo]&&D[el.dataset.demo](el));
 $$('[data-game]').forEach(el=>D[el.dataset.game]&&D[el.dataset.game](el));
-/* ---------- scoreboard ---------- */
-function rankOf(f){return f>=.85?['🏆 Agent Architect','You could teach this course.']:f>=.55?['🛠\uFE0F Agent Builder','Tools, loops and memory — all in your belt.']:f>=.25?['🔧 Apprentice','Good momentum — go back and play the games you skipped.']:['🌱 Rookie','Scroll back up and play a few games — they are worth XP!']}
-const gameEls=$$('[data-game]'),demoXP=$$('[data-demo]').length;
+/* XP chip is rendered once every activity on the page has registered its maximum (see end of file) */
+/* ---------- scoreboard (this course + the whole Agentic AI track) ---------- */
+const TRACK=[['c10','Curs 10','Introduction to Agentic AI','https://iifa-profi.github.io/Course-10/'],['c11','Curs 11','MCP and Tools','https://iifa-profi.github.io/Course-11/'],['c12','Curs 12','RAG and n8n','https://iifa-profi.github.io/Course-12/'],['c13','Curs 13','Computer Vision & Sentiment','https://iifa-profi.github.io/Course-13/']];
+function rankOf(f){return f>=.85?['🏆 Agent Architect','You could teach this course.']:f>=.55?['🛠\uFE0F Agent Builder','Tools, loops and memory — all in your belt.']:f>=.25?['🔧 Apprentice','Good momentum — go back and play the activities you skipped.']:['🌱 Rookie','Scroll back up and play a few activities — every one is worth XP.']}
+function modState(id){if(id===document.body.dataset.site)return{got:xpOf(),tot:maxOf()};try{const v=JSON.parse(localStorage.getItem('iifa-'+id+'state2')||'null');return v&&v.tot?{got:Math.min(v.got||0,v.tot),tot:v.tot}:null}catch(e){return null}}
+let resetArm=0;
 function renderScore(){const box=$('#scoreboard');if(!box)return;
-  let max=0,got=0;const rows=[];gameEls.forEach(el=>{const c=JSON.parse(el.dataset.cfg||'{}');const r=S.games[c.id];const m=r?r.max:(el.dataset.game==='quiz'?(c.pts||5)*c.qs.length:el.dataset.game==='swipe'?(c.pts||3)*c.cards.length:el.dataset.game==='sort'?(c.pts||c.items.length*3):el.dataset.game==='match'?(c.pts||c.pairs.length*3):(c.pts||c.opts.filter(o=>o.good).length*3+3));max+=m;got+=r?r.pts:0;rows.push([c.title,r?r.pts:0,m])});
-  const f=max?got/max:0,[rk,sub]=rankOf(f);
-  box.innerHTML='<h3>Your scoreboard</h3><div class="rank">'+rk+'</div><p>'+sub+'</p><p><b style="color:#fff">'+S.xp+' XP</b> total · games <b style="color:#fff">'+got+' / '+max+'</b></p><div class="badges">'+rows.map(r=>'<span class="badge'+(r[1]>=r[2]*.6?' got':'')+'">'+(r[1]>=r[2]*.6?'🏅 ':'🔒 ')+esc(r[0])+'</span>').join('')+'</div>'}
-renderScore();addEventListener('storage',renderScore);
-xpEl&&xpEl.addEventListener('click',()=>{const b=byeEl;b&&b.scrollIntoView({behavior:'smooth'})});
+  const got=xpOf(),max=maxOf(),f=max?got/max:0,[rk,sub]=rankOf(f);
+  const rows=Object.keys(REG).map(id=>[REG[id].title,Math.min(REG[id].max,(S.games[id]||{pts:0}).pts),REG[id].max]);
+  const seenN=Object.keys(S.seen).length;
+  let tg=0,tt=0;const mods=TRACK.map(([id,cur,name,url])=>{const m=modState(id);if(m){tg+=m.got;tt+=m.tot}const me=id===document.body.dataset.site;
+    return '<a class="mod'+(me?' me':'')+'" href="'+(me?'#':url)+'"><span class="mn">'+cur+'</span><span class="mt">'+esc(name)+'</span><span class="mb"><i style="width:'+(m&&m.tot?Math.round(m.got/m.tot*100):0)+'%"></i></span><span class="mx">'+(m?m.got+' / '+m.tot:'not started')+'</span></a>'}).join('');
+  box.innerHTML='<h3>Your scoreboard</h3><div class="rank">'+rk+'</div><p>'+sub+'</p>'+
+    '<div class="sb-total"><b>'+got+'</b> / '+max+' XP<span class="mb"><i style="width:'+Math.round(f*100)+'%"></i></span><small>'+rows.filter(r=>r[1]>=r[2]).length+' of '+rows.length+' activities maxed · '+seenN+' / '+sections.length+' slides explored</small></div>'+
+    '<div class="badges">'+rows.map(r=>'<span class="badge'+(r[1]>=r[2]?' got':r[1]>0?' half':'')+'">'+(r[1]>=r[2]?'🏅 ':r[1]>0?'⭐ ':'🔒 ')+esc(r[0])+' <em>'+r[1]+'/'+r[2]+'</em></span>').join('')+'</div>'+
+    '<div class="track"><div class="tk-h"><span>Agentic AI track</span><b>'+tg+' / '+tt+' XP</b></div>'+mods+'</div>'+
+    '<div class="sb-ctl"><button type="button" class="btn ghost" data-reset>'+(resetArm?'Click again to reset this course':'⟲ Reset my XP')+'</button></div>';
+  const rb=$('[data-reset]',box);rb.onclick=()=>{if(!resetArm){resetArm=1;renderScore();setTimeout(()=>{if(resetArm){resetArm=0;renderScore()}},4000);return}
+    resetArm=0;S.games={};S.seen={};save();
+    $$('[data-game]').forEach(el=>{el.innerHTML='';D[el.dataset.game]&&D[el.dataset.game](el)});
+    $$('[data-demo],[data-xpid]').forEach(el=>{el._a=0;el._done=0});$$('.hw,.cw').forEach(el=>el._seen&&el._seen.clear());
+    renderXP(true);renderScore();toast('XP reset · every activity is open again')}}
+addEventListener('storage',()=>{renderScore()});
+renderXP();renderScore();save();
+xpEl&&xpEl.addEventListener('click',()=>{const t=$('#scoreboard')||byeEl;t&&t.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})});
 const bb=$('.byebtn');bb&&bb.addEventListener('click',()=>{scrollTo({top:0,behavior:reduce?'auto':'smooth'});});
-const rs=$('[data-reset]');rs&&rs.addEventListener('click',()=>{if(confirm('Reset your XP and badges?')){try{localStorage.removeItem(KEY+'state')}catch(e){}location.reload()}});
-
 /* ---------- consistent colour emoji (Twemoji SVG, falls back to the native glyph) ---------- */
 const EMO=/(?:\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*)*)|[#*0-9]\uFE0F?\u20E3/gu;
 const TW='https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/svg/';

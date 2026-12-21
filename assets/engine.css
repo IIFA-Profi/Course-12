@@ -21,12 +21,12 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
 /* top bar */
 .topbar{position:fixed;top:0;left:0;right:0;height:var(--bar);z-index:50;display:flex;align-items:center;gap:16px;padding:0 16px;background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid var(--line)}
 .topbar .mark{display:flex;align-items:center;gap:10px;font:700 14px/1 var(--display);color:var(--ink);text-decoration:none;white-space:nowrap}
-.topbar .logo{width:30px;height:30px;border-radius:8px;background:#0A4C92;display:grid;place-items:center;font-size:18px;overflow:hidden}
+.topbar .mark .logo{width:30px;height:30px;border-radius:8px;background:#0A4C92;display:flex;align-items:center;overflow:hidden;flex:none}.topbar .mark .logo img{width:116px;max-width:none;margin-left:3px}
 .topbar .chap{font:600 12px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .topbar .chap span{color:var(--ink)}
 .topbar .grow{flex:1}
 .counter{font:600 14px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}.counter b{color:var(--ink)}
-.xp{font:700 13px/1 var(--mono);padding:7px 11px;border-radius:99px;background:var(--sun-soft);color:var(--sun-ink);border:1px solid color-mix(in srgb,var(--sun) 50%,transparent);white-space:nowrap;cursor:pointer}
+.xp{display:inline-flex;align-items:center;gap:5px;height:36px;font:600 14px/1 var(--mono);font-variant-numeric:tabular-nums;padding:0 12px;border-radius:10px;background:var(--surface);color:var(--muted);border:1px solid var(--line);white-space:nowrap;cursor:pointer}.xp:hover{border-color:var(--brand-2)}.xp b{color:var(--ink)}.xp .xp-star{color:var(--sun);font-size:15px;margin-right:4px}.xp small{font-size:inherit}@media(max-width:600px){.xp small{display:none}}
 .xp.bump{animation:bump .6s}
 @keyframes bump{40%{transform:scale(1.25) rotate(-3deg)}}
 .iconbtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;font-size:16px}
@@ -283,7 +283,7 @@ textarea.in-json{width:100%;min-height:140px;border-radius:12px;border:1px solid
 .fig.reveal-clip{}.js .fig.frame[data-r]{clip-path:inset(0 0 100% 0 round 18px);opacity:1;transform:none;transition:clip-path 1.2s cubic-bezier(.7,0,.2,1)}.js .fig.frame[data-r].in,.js .in .fig.frame[data-r]{clip-path:inset(0 0 0 0 round 18px)}
 .stagger>*{--i:0}
 .eyebrow{display:none}
-.slide.alt{background:color-mix(in srgb,var(--surface) 45%,var(--bg))}
+.slide.alt{background:none}
 .cap{color:var(--muted);font-size:14px;margin:12px 0 0}
 .scrolly .sc-sticky .code{margin-top:14px}
 .flowbox .code{margin-top:16px}
@@ -307,3 +307,99 @@ textarea.in-json{width:100%;min-height:140px;border-radius:12px;border:1px solid
 .bye.divider{align-items:flex-start;padding-top:calc(var(--bar) + 40px);padding-bottom:60px}
 .h3line span{display:inline}
 img.emoji{display:inline-block;height:1.1em;width:1.1em;margin:0 .06em;vertical-align:-.2em;object-fit:contain}.card .ic img.emoji,.card .ic img{width:28px;height:28px}.card .em img.emoji,.flip .em img.emoji,.analogy .em img.emoji{width:1em;height:1em;margin:0;vertical-align:baseline}.iconbtn img.emoji,.xp img.emoji{height:1.15em;width:1.15em;vertical-align:-.2em}.pipe .nd img.emoji{}
+
+/* ---- theme icon (Course-1 svg) ---- */
+#theme .i-moon{display:none}#theme.dark .i-sun{display:none}#theme.dark .i-moon{display:block}
+/* ---- Try-It slides (one game per slide, like Course-1's "Try It" slide) ---- */
+.slide.try .try-grid{max-width:980px;margin:0}.slide.try .try-grid>[data-game]{max-width:none;width:100%;margin-left:0;margin-right:0}
+.slide.try [data-game]{margin-top:0}
+/* ---- scoreboard ---- */
+.score-card{max-width:680px}
+.sb-total{margin:14px 0 4px;font:600 15px var(--mono);color:var(--on-deep-muted)}.sb-total b{font:800 30px var(--display);color:#fff}
+.sb-total .mb,.mod .mb{display:block;height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin:8px 0 6px}
+.sb-total .mb i,.mod .mb i{display:block;height:100%;background:linear-gradient(90deg,var(--sun),#FFD966 60%,var(--brand-2));border-radius:inherit;transition:width .6s}
+.sb-total small{display:block;font:500 13px var(--body);color:var(--on-deep-muted)}
+.badges{justify-content:flex-start}.badge em{font-style:normal;font-family:var(--mono);font-size:11px;opacity:.8;margin-left:4px}.badge.half{opacity:.85;border-style:solid;border-color:rgba(255,255,255,.45)}
+.track{margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.16);display:grid;gap:8px}
+.tk-h{display:flex;justify-content:space-between;font:600 12px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--on-deep-muted)}.tk-h b{font-family:var(--mono);color:#fff;letter-spacing:0}
+.mod{display:grid;grid-template-columns:62px minmax(0,1fr) 110px 92px;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.12);font-size:14px}
+.mod:hover{border-color:var(--sun)}.mod.me{background:rgba(247,181,0,.12);border-color:color-mix(in srgb,var(--sun) 60%,transparent)}
+.mod .mn{font:700 12px var(--mono);color:var(--sun)}.mod .mt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mod .mb{margin:0}.mod .mx{font:600 12px var(--mono);color:var(--on-deep-muted);text-align:right}
+@media(max-width:600px){.mod{grid-template-columns:54px minmax(0,1fr) 80px}.mod .mb{display:none}}
+.sb-ctl{margin-top:16px}
+.toast .tmut{font:600 12px var(--mono);color:var(--on-deep-muted);margin-left:6px}
+/* ================= Course-1 explainers ================= */
+/* How it works (Course-1 slide 10 "How It Works?") */
+.hw{display:block;margin-top:8px}
+.hw-sticky{position:sticky;top:var(--bar);z-index:5;padding:28px 0 26px;background:linear-gradient(var(--bg) calc(100% - 18px),transparent)}
+.urlbar{display:flex;flex-wrap:wrap;align-items:center;gap:2px;background:var(--code-bg);border-radius:14px;padding:14px 18px;font:600 clamp(13px,1.6vw,19px)/1.5 var(--mono);box-shadow:var(--shadow)}
+.urlbar .lock{color:var(--code-dim);margin-right:10px;font-size:.9em}
+.urlbar .seg{color:var(--sc);padding:2px 5px;border-radius:6px;transition:all .45s cubic-bezier(.2,.7,.2,1);opacity:.32;word-break:break-word}
+.urlbar .seg.on{opacity:1;background:color-mix(in srgb,var(--sc) 20%,transparent);box-shadow:0 0 0 1.5px var(--sc),0 0 24px -4px var(--sc);transform:translateY(-2px)}
+.hw .hw-sticky .fig,.hw .hw-sticky .paper{margin-top:14px}
+.hw .hw-sticky .fig img{max-height:34svh;width:auto;margin:0 auto}
+.sc-caption{margin-top:10px;display:flex;justify-content:space-between;gap:12px;font:600 13px/1.3 var(--mono);color:var(--muted)}
+.sc-caption b{color:var(--ink)}
+.hw .steps{list-style:none;margin:0;padding:14vh 0 18vh;display:grid;gap:24vh}
+.hw .step{max-width:640px;padding:22px 24px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);border-left:6px solid var(--sc);opacity:.4;transform:scale(.97);transition:.5s cubic-bezier(.2,.7,.2,1);font-size:18px}
+.hw .step:nth-child(even){margin-left:auto}
+.hw .step.on{opacity:1;transform:none}
+.hw .step b{font-family:var(--display);color:var(--ink)}
+.hw .step .pill{display:inline-block;font:600 13px/1 var(--mono);color:var(--muted);margin-bottom:8px}
+
+/* Code walkthrough (Course-1 slide 18 "How Does it Work?") */
+.cw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:start;margin-top:8px}
+.cw-steps{display:grid;gap:30vh;padding-block:6vh 26vh}
+.cw-step{opacity:.35;transform:scale(.97);transition:.5s cubic-bezier(.2,.7,.2,1);cursor:pointer}
+.cw-step.on{opacity:1;transform:none}
+.cw-step .card{border-left:5px solid var(--sun)}
+.cw-step .ix{display:inline-block;font:600 12px/1 var(--mono);letter-spacing:.06em;color:var(--muted);margin-bottom:8px;text-transform:uppercase}
+.cw-step h3{font-size:20px;margin-bottom:6px}
+.cw-panel{position:sticky;top:calc(var(--bar) + 24px);display:grid;gap:12px;padding:16px;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.cw-panel .code{margin:0;font-size:12.5px;line-height:1.65}
+.cw-panel .code pre{max-height:34svh}.cw-panel .cw-tree{max-height:26svh}
+.cw-code .ln,.lc-code .ln{transition:opacity .35s,transform .35s,background .3s!important}
+.code .ln.dim{opacity:.32!important}
+.cw-tree{width:100%;height:auto;display:block}
+.cw-tree .eds path{fill:none;stroke:var(--line);stroke-width:2;transition:stroke .4s,opacity .4s}
+.cw-tree .eds path.on{stroke:var(--sun);stroke-dasharray:5 5;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-20}}
+.cw-tree .nd rect{fill:var(--surface);stroke:var(--brand-2);stroke-width:1.6;transition:fill .4s,stroke .4s}
+.cw-tree text{font:600 12px var(--mono);fill:var(--ink);text-anchor:middle}
+.cw-tree .nd{transform-box:fill-box;transform-origin:center;transition:opacity .45s,transform .5s cubic-bezier(.3,1.5,.5,1)}
+.cw-tree .nd.on rect{fill:var(--sun-soft);stroke:var(--sun);stroke-width:2.2}
+.cw-tree .nd.on{transform:scale(1.06)}
+.cw-tree .nd.off{opacity:.35}
+.ds-cap{display:flex;justify-content:space-between;gap:10px;font:600 13px/1.3 var(--mono);color:var(--muted)}
+.ds-cap b{color:var(--ink)}
+@media(max-width:860px){.cw{grid-template-columns:minmax(0,1fr)}.cw-panel{order:-1;top:calc(var(--bar) + 8px);z-index:5;padding:10px}.cw-panel .code pre{max-height:24svh}.cw-tree{max-height:20svh}.cw-steps{gap:28vh;padding-block:4vh 26vh}}
+/* Run the code (Course-1 slide 20 "What Will This Create?") */
+.rc{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px;align-items:start;margin-top:8px}
+@media(max-width:960px){.rc{grid-template-columns:minmax(0,1fr)}}
+.rc>.code{margin:0}
+.rc-side{display:grid;gap:14px}
+.rc-top{display:flex;align-items:center;gap:16px}
+.rc-top .mascot{width:104px;animation:float 6s ease-in-out infinite}
+.mb.rc-out{border-radius:14px;overflow:hidden;background:var(--code-bg);box-shadow:var(--shadow);border:1px solid var(--line)}
+.rc-out .chrome{display:flex;align-items:center;gap:6px;padding:9px 12px;background:color-mix(in srgb,var(--code-bg) 80%,#fff 6%);border-bottom:1px solid rgba(255,255,255,.08)}
+.rc-out .chrome i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.rc-out .chrome i+i{background:#FEBC2E}.rc-out .chrome i+i+i{background:#28C840}
+.rc-out .addr{margin-left:8px;font:500 12px var(--mono);color:var(--code-dim)}
+.rc-view{position:relative;min-height:200px;padding:14px 16px;font:13.5px/1.6 var(--mono);color:var(--code-ink)}
+.rc-q{position:absolute;inset:0;display:grid;place-items:center;font:800 64px var(--display);color:color-mix(in srgb,var(--code-ink) 22%,transparent);transition:opacity .3s}
+.rc-res>*{opacity:0;transform:translateY(8px)}
+.rc-out.ran .rc-q{opacity:0}
+.rc-out.ran .rc-res>*{opacity:1;transform:none;transition:opacity .4s,transform .4s;transition-delay:calc(var(--q) * 320ms + 200ms)}
+.rc-res .ro{white-space:pre-wrap;word-break:break-word}.rc-res .u{color:#8EC5FF}.rc-res .a{color:#9FE0A0}.rc-res .t{color:var(--sun)}.rc-res .e{color:#FF8A8A}.rc-res .dm{color:var(--code-dim)}
+/* Linked code (Course-1 slide 27/28) */
+.lc{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);gap:22px;align-items:start;margin-top:8px}
+@media(max-width:900px){.lc{grid-template-columns:minmax(0,1fr)}}
+.lc>.code{margin:0;position:sticky;top:calc(var(--bar) + 20px)}
+.lc-side{display:grid;gap:10px}
+.lc-hint{margin:0 0 4px;color:var(--muted);font-size:14px}
+.lc-chip{all:unset;box-sizing:border-box;display:grid;gap:4px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--sc);box-shadow:var(--shadow);cursor:pointer;transition:.3s}
+.lc-chip b{font:700 16px var(--display);color:var(--ink)}.lc-chip span{font-size:15px;color:var(--muted);line-height:1.5}
+.lc-chip:hover,.lc-chip.on{transform:translateX(4px);border-color:var(--sc);background:color-mix(in srgb,var(--sc) 10%,var(--surface))}
+.lc-chip:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+
+.score-card .btn.ghost{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.3)}.score-card .btn.ghost:hover{border-color:var(--sun);background:rgba(247,181,0,.14)}
+@media(max-width:860px){.cw-panel .cw-tree{display:none}.cw-panel .code pre{max-height:26svh}.hw .steps{gap:30vh}}
