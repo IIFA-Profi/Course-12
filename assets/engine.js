@@ -108,7 +108,7 @@ $$('.flip').forEach(f=>f.onclick=()=>{f.classList.toggle('on');if(f.classList.co
 $$('[data-type]').forEach(el=>{const lines=JSON.parse(el.dataset.type);const b=el.querySelector('b');let li=0,ci=0,del=false;
   (function tick(){const t=lines[li];if(!del){b.textContent=t.slice(0,++ci);if(ci===t.length){del=true;return setTimeout(tick,2200)}setTimeout(tick,45)}else{b.textContent=t.slice(0,--ci);if(ci===0){del=false;li=(li+1)%lines.length;return setTimeout(tick,300)}setTimeout(tick,22)}})()});
 /* hover highlight */
-$$('[data-hlt]').forEach(li=>{const sl=li.closest('.slide');const code=$('.code[data-main]',sl)||$('.code',sl);if(!code)return;const [a,b]=li.dataset.hlt.split('-').map(Number);const on=v=>$$('.ln',code).forEach((l,k)=>l.classList.toggle('hl',v&&k>=a&&k<=(isNaN(b)?a:b)));li.addEventListener('mouseenter',()=>on(true));li.addEventListener('mouseleave',()=>on(false));li.style.cursor='help'});
+$$('[data-hlt]').forEach(li=>{const sl=li.closest('.slide');const code=$('.code[data-main]',sl)||$('.code',sl);if(!code)return;const set=new Set();li.dataset.hlt.split(',').forEach(p=>{const [x,y]=p.trim().split('-').map(Number);for(let i=x;i<=(isNaN(y)?x:y);i++)set.add(i)});const on=v=>$$('.ln',code).forEach((l,k)=>l.classList.toggle('hl',v&&set.has(k)));li.addEventListener('mouseenter',()=>on(true));li.addEventListener('mouseleave',()=>on(false));li.style.cursor='help'});
 /* ---------- flow ---------- */
 $$('.flowbox').forEach(box=>{
   const steps=$$('.flow .step',box),log=$('.log',box),code=$('.code',box),gate=$('.gatebtns',box);
